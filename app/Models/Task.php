@@ -18,7 +18,7 @@ class Task extends Model
         'color',
     ];
 
-    public const COLORS = ['red', 'blue', 'yellow', 'purple', 'emerald', 'black'];
+    public const COLORS = ['red', 'blue', 'yellow', 'purple', 'emerald', 'black', 'pink', 'teal', 'indigo', 'brown'];
 
     protected function casts(): array
     {
