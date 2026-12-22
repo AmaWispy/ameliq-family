@@ -26,8 +26,18 @@ createInertiaApp({
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch((err) => {
-            console.log('Service Worker registration failed: ', err);
+        const hadController = Boolean(navigator.serviceWorker.controller);
+
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+            .then((registration) => registration.update())
+            .catch((err) => {
+                console.log('Service Worker registration failed: ', err);
+            });
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (hadController) {
+                window.location.reload();
+            }
         });
     });
 }

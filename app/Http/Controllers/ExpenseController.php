@@ -12,6 +12,45 @@ use Inertia\Response;
 
 class ExpenseController extends Controller
 {
+    public function duplicates(Request $request)
+    {
+        $validated = $request->validate([
+            'expense_category_id' => [
+                'required',
+                'integer',
+                Rule::exists('expense_categories', 'id'),
+            ],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'spent_on' => ['required', 'date'],
+        ]);
+
+        $spentOn = Carbon::parse($validated['spent_on']);
+        $periodStart = $spentOn->day < 10
+            ? $spentOn->copy()->subMonth()->startOfMonth()->setDay(10)
+            : $spentOn->copy()->startOfMonth()->setDay(10);
+        $periodEnd = $periodStart->copy()->addMonth();
+
+        $matches = Expense::query()
+            ->where('expense_category_id', $validated['expense_category_id'])
+            ->where('amount', number_format((float) $validated['amount'], 2, '.', ''))
+            ->whereDate('spent_on', '>=', $periodStart->toDateString())
+            ->whereDate('spent_on', '<=', $periodEnd->toDateString())
+            ->orderByDesc('spent_on')
+            ->orderByDesc('id')
+            ->get(['id', 'spent_on', 'amount', 'note']);
+
+        return response()->json([
+            'period_start' => $periodStart->toDateString(),
+            'period_end' => $periodEnd->toDateString(),
+            'matches' => $matches->map(fn (Expense $expense) => [
+                'id' => $expense->id,
+                'spent_on' => $expense->spent_on->format('d.m.Y'),
+                'amount' => (float) $expense->amount,
+                'note' => $expense->note,
+            ])->values(),
+        ]);
+    }
+
     public function create(Request $request): Response
     {
         $categories = ExpenseCategory::query()

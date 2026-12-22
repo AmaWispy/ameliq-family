@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/tasks/{task}/completion', [TaskController::class, 'toggleComplete'])->name('tasks.toggle-complete');
     Route::resource('tasks', TaskController::class)->except(['show']);
     Route::resource('expense-categories', ExpenseCategoryController::class)->except(['show']);
+    Route::get('/expenses/duplicates', [ExpenseController::class, 'duplicates'])->name('expenses.duplicates');
     Route::resource('expenses', ExpenseController::class)->except(['show']);
     Route::resource('auto-expenses', AutoExpenseController::class)->except(['show']);
     Route::resource('incomes', IncomeController::class)->except(['show']);

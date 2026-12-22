@@ -1,29 +1,42 @@
-const CACHE_NAME = 'ameliq-family-v1';
+const CACHE_NAME = 'ameliq-family-v2';
 const ASSETS_TO_CACHE = [
     '/logo.png',
-    '/site.webmanifest'
+    '/site.webmanifest',
 ];
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS_TO_CACHE);
-        })
+        caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE)),
     );
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(clients.claim());
+    event.waitUntil(
+        caches.keys()
+            .then((keys) => Promise.all(
+                keys
+                    .filter((key) => key !== CACHE_NAME)
+                    .map((key) => caches.delete(key)),
+            ))
+            .then(() => self.clients.claim()),
+    );
 });
 
 self.addEventListener('fetch', (event) => {
-    // Стратегия Network First (сначала сеть, потом кэш)
-    // Это критично для Inertia.js и CSRF токенов
+    const request = event.request;
+
+    if (request.method !== 'GET') {
+        return;
+    }
+
+    const url = new URL(request.url);
+
+    if (url.origin !== self.location.origin || !ASSETS_TO_CACHE.includes(url.pathname)) {
+        return;
+    }
+
     event.respondWith(
-        fetch(event.request)
-            .catch(() => {
-                return caches.match(event.request);
-            })
+        fetch(request).catch(() => caches.match(request)),
     );
 });
